@@ -25,7 +25,7 @@
           "GITHUB_PERSONAL_ACCESS_TOKEN": "{env:GITHUB_PERSONAL_ACCESS_TOKEN}",
           "GITHUB_TOOLSETS": "all"
         },
-        "enabled": true
+        "disabled": true
       },
       "playwright": {
         "type": "local",
@@ -36,9 +36,12 @@
           "--browser=chromium",
           "--executable-path=/usr/bin/chromium"
         ],
-        "enabled": true
+        "disabled": true
       }
     }
-  }
+  },
+  "plugins": [
+    "opencode-skill-creator"
+  ]
 }
 
