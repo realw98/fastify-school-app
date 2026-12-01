@@ -23,6 +23,12 @@ export default fp(async (fastify) => {
       email VARCHAR(255) NOT NULL,
       password VARCHAR(255) NOT NULL
     );
+
+    CREATE TABLE tutors (
+      id SERIAL PRIMARY KEY,
+      name VARCHAR(255) NOT NULL,
+      email VARCHAR(255) NOT NULL
+    );
   `);
 
   const courses = [
@@ -45,6 +51,15 @@ export default fp(async (fastify) => {
       user.email,
       user.password,
     ]);
+  }
+
+  const tutors = [
+    { name: "Иван Петров", email: "ivan@example.com" },
+    { name: "Мария Сидорова", email: "maria@example.com" },
+  ];
+
+  for (const tutor of tutors) {
+    await db.query("INSERT INTO tutors (name, email) VALUES ($1, $2)", [tutor.name, tutor.email]);
   }
 
   fastify.decorate("db", db);

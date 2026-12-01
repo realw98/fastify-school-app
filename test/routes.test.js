@@ -103,3 +103,102 @@ describe("users", () => {
     expect(list.payload).not.toContain("bob@example.com");
   });
 });
+
+describe("tutors", () => {
+  it("отдаёт список", async () => {
+    const res = await app.inject({ method: "GET", url: "/tutors" });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.payload).toContain("Иван Петров");
+    expect(res.payload).toContain("maria@example.com");
+  });
+
+  it("ищет учителя по имени", async () => {
+    const res = await app.inject({
+      method: "GET",
+      url: `/tutors?name=${encodeURIComponent("Иван")}`,
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.payload).toContain("Иван Петров");
+    expect(res.payload).not.toContain("Мария Сидорова");
+  });
+
+  it("отдаёт 404 на несуществующего учителя", async () => {
+    const res = await app.inject({ method: "GET", url: "/tutors/999" });
+
+    expect(res.statusCode).toBe(404);
+  });
+
+  it("создаёт учителя", async () => {
+    const res = await app.inject({
+      method: "POST",
+      url: "/tutors",
+      ...form({ name: "Анна Смирнова", email: "anna@example.com" }),
+    });
+
+    expect(res.statusCode).toBe(302);
+    expect(res.headers.location).toBe("/tutors");
+
+    const list = await app.inject({ method: "GET", url: "/tutors" });
+    expect(list.payload).toContain("Анна Смирнова");
+  });
+
+  it("показывает понятные ошибки валидации", async () => {
+    const shortName = await app.inject({
+      method: "POST",
+      url: "/tutors",
+      ...form({ name: "a", email: "short@example.com" }),
+    });
+    expect(shortName.statusCode).toBe(200);
+    expect(shortName.payload).toContain("Имя слишком короткое");
+
+    const emptyName = await app.inject({
+      method: "POST",
+      url: "/tutors",
+      ...form({ name: "", email: "short@example.com" }),
+    });
+    expect(emptyName.payload).toContain("Имя не может быть пустым");
+
+    const emptyEmail = await app.inject({
+      method: "POST",
+      url: "/tutors",
+      ...form({ name: "Анна", email: "" }),
+    });
+    expect(emptyEmail.payload).toContain("Email не может быть пустым");
+
+    const invalidEmail = await app.inject({
+      method: "POST",
+      url: "/tutors",
+      ...form({ name: "Анна", email: "not-an-email" }),
+    });
+    expect(invalidEmail.payload).toContain("Некорректный email");
+
+    const list = await app.inject({ method: "GET", url: "/tutors" });
+    expect(list.payload).not.toContain("short@example.com");
+  });
+
+  it("редактирует учителя", async () => {
+    const res = await app.inject({
+      method: "PATCH",
+      url: "/tutors/1",
+      ...form({ name: "Иван Петрович", email: "ivan.new@example.com" }),
+    });
+
+    expect(res.statusCode).toBe(302);
+    expect(res.headers.location).toBe("/tutors");
+
+    const show = await app.inject({ method: "GET", url: "/tutors/1" });
+    expect(show.payload).toContain("Иван Петрович");
+    expect(show.payload).toContain("ivan.new@example.com");
+  });
+
+  it("удаляет учителя", async () => {
+    const res = await app.inject({ method: "DELETE", url: "/tutors/1" });
+
+    expect(res.statusCode).toBe(302);
+
+    const list = await app.inject({ method: "GET", url: "/tutors" });
+    expect(list.payload).not.toContain("Иван Петров");
+  });
+});
